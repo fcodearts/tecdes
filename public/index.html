@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consulta de Matrículas España</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1a1a2e;
+      margin-bottom: 10px;
+      font-size: 1.8rem;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 0.95rem;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .plate-input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    .plate-input {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 1.2rem;
+      border: 3px solid #e0e0e0;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: bold;
+      transition: border-color 0.3s;
+    }
+
+    .plate-input:focus {
+      outline: none;
+      border-color: #0066cc;
+    }
+
+    .plate-input::placeholder {
+      color: #aaa;
+      letter-spacing: 1px;
+      font-weight: normal;
+    }
+
+    .search-btn {
+      padding: 15px 30px;
+      background: linear-gradient(135deg, #0066cc 0%, #004499 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .search-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(0, 102, 204, 0.4);
+    }
+
+    .search-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid #e0e0e0;
+      border-top-color: #0066cc;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 15px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error {
+      background: #ffe6e6;
+      border: 1px solid #ff4444;
+      color: #cc0000;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .error.active {
+      display: block;
+    }
+
+    .results {
+      display: none;
+    }
+
+    .results.active {
+      display: block;
+    }
+
+    .vehicle-header {
+      background: linear-gradient(135deg, #0066cc 0%, #004499 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .vehicle-plate {
+      font-size: 2rem;
+      font-weight: bold;
+      letter-spacing: 3px;
+      margin-bottom: 5px;
+    }
+
+    .vehicle-name {
+      font-size: 1.2rem;
+      opacity: 0.9;
+    }
+
+    .variants-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .variant-card {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      border-left: 5px solid #0066cc;
+    }
+
+    .variant-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .variant-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #1a1a2e;
+    }
+
+    .variant-badge {
+      background: #0066cc;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    .data-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .data-card {
+      background: white;
+      padding: 12px 15px;
+      border-radius: 8px;
+    }
+
+    .data-label {
+      font-size: 0.7rem;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .data-value {
+      font-size: 1rem;
+      color: #1a1a2e;
+      font-weight: 600;
+    }
+
+    .data-value.empty {
+      color: #999;
+      font-style: italic;
+      font-weight: normal;
+    }
+
+    .variants-count {
+      text-align: center;
+      color: #666;
+      font-size: 0.9rem;
+      margin-bottom: 15px;
+    }
+
+    .tecdoc-section {
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 2px dashed #dee2e6;
+    }
+
+    .tecdoc-title {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #e67e00;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tecdoc-badge {
+      background: #e67e00;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+    }
+
+    .tecdoc-article {
+      background: #fff8f0;
+      border: 1px solid #ffd8a8;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .tecdoc-article-title {
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: #e67e00;
+      margin-bottom: 8px;
+    }
+
+    .tecdoc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+
+    .tecdoc-card {
+      background: white;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border-left: 3px solid #e67e00;
+    }
+
+    .tecdoc-no-data {
+      color: #999;
+      font-size: 0.85rem;
+      font-style: italic;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #999;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Consulta de Matrículas</h1>
+    <p class="subtitle">Introduce una matrícula española para obtener todos los datos del vehículo</p>
+
+    <div class="search-box">
+      <div class="plate-input-wrapper">
+        <input
+          type="text"
+          id="plateInput"
+          class="plate-input"
+          placeholder="Ej: 1234 ABC"
+          maxlength="10"
+          autocomplete="off"
+        >
+      </div>
+      <button id="searchBtn" class="search-btn">Buscar</button>
+    </div>
+
+    <div id="error" class="error"></div>
+
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <p>Consultando datos del vehículo...</p>
+    </div>
+
+    <div id="results" class="results">
+      <div class="vehicle-header">
+        <div id="vehiclePlate" class="vehicle-plate"></div>
+        <div id="vehicleName" class="vehicle-name"></div>
+      </div>
+      <div id="variantsCount" class="variants-count"></div>
+      <div id="variantsContainer" class="variants-container"></div>
+    </div>
+
+    <p class="footer">Datos obtenidos de la API de Matrículas España</p>
+  </div>
+
+  <script>
+    const plateInput = document.getElementById('plateInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const loading = document.getElementById('loading');
+    const error = document.getElementById('error');
+    const results = document.getElementById('results');
+    const vehiclePlate = document.getElementById('vehiclePlate');
+    const vehicleName = document.getElementById('vehicleName');
+    const variantsCount = document.getElementById('variantsCount');
+    const variantsContainer = document.getElementById('variantsContainer');
+
+    const fieldLabels = {
+      MARCA: 'Marca',
+      IDMARCA: 'ID Marca',
+      MODELO: 'Modelo',
+      IDMODELO: 'ID Modelo',
+      CARROCERIA: 'Carrocería',
+      TRACCION: 'Tracción',
+      MOTOR: 'Motor',
+      TYMOTOR: 'Tipo de Motor',
+      TPMOTOR: 'Motorización',
+      KWs: 'Potencia (KW)',
+      INYECCION: 'Inyección',
+      FECHA_MATRICULACION: 'Fecha Matriculación',
+      PAIS: 'País',
+      VIN: 'Número de Bastidor (VIN)',
+      ID_MARCA_TECDOC: 'ID Marca TecDoc',
+      ID_MODELO_TECDOC: 'ID Modelo TecDoc',
+      ID_KTYPE: 'ID KType'
+    };
+
+    function formatValue(key, value) {
+      if (value === null || value === undefined || value === '') return null;
+      if (typeof value === 'object') return null; // objetos se manejan por separado
+      if (key.includes('FECHA') && typeof value === 'string') {
+        const parts = value.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (parts) return value; // ya está en formato dd/mm/yyyy
+        const date = new Date(value);
+        if (!isNaN(date.getTime())) {
+          return date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+      }
+      return value;
+    }
+
+    // Renderiza recursivamente cualquier valor TecDoc en un contenedor DOM
+    function renderTecDocValue(val, container) {
+      if (val === null || val === undefined) return;
+
+      if (Array.isArray(val)) {
+        const count = document.createElement('div');
+        count.style.cssText = 'font-size:0.75rem; color:#888; margin-bottom:6px;';
+        count.textContent = `${val.length} resultado(s)`;
+        container.appendChild(count);
+
+        val.slice(0, 15).forEach((item, i) => {
+          const itemDiv = document.createElement('div');
+          itemDiv.style.cssText = 'margin-top:6px; padding:8px 10px; background:#fff3e0; border-radius:6px; font-size:0.8rem; line-height:1.6;';
+          if (typeof item === 'object' && item !== null) {
+            itemDiv.innerHTML = `<span style="color:#e67e00;font-weight:bold;">#${i + 1}</span> ` +
+              Object.entries(item)
+                .filter(([, v]) => v !== null && v !== undefined && v !== '')
+                .map(([k, v]) => `<strong>${k}:</strong> ${Array.isArray(v) ? JSON.stringify(v).substring(0,80) : v}`)
+                .join(' &nbsp;·&nbsp; ');
+          } else {
+            itemDiv.textContent = `#${i + 1}: ${item}`;
+          }
+          container.appendChild(itemDiv);
+        });
+        if (val.length > 15) {
+          const more = document.createElement('div');
+          more.style.cssText = 'font-size:0.75rem; color:#aaa; margin-top:4px; font-style:italic;';
+          more.textContent = `... y ${val.length - 15} resultados más`;
+          container.appendChild(more);
+        }
+      } else if (typeof val === 'object') {
+        const grid = document.createElement('div');
+        grid.className = 'tecdoc-grid';
+        for (const [k, v] of Object.entries(val)) {
+          if (v === null || v === undefined || v === '') continue;
+          const card = document.createElement('div');
+          card.className = 'tecdoc-card';
+          const displayVal = Array.isArray(v) ? `${v.length} items` : (typeof v === 'object' ? JSON.stringify(v).substring(0, 60) : String(v));
+          card.innerHTML = `<div class="data-label">${k}</div><div class="data-value" style="font-size:0.9rem;">${displayVal}</div>`;
+          grid.appendChild(card);
+        }
+        container.appendChild(grid);
+      } else {
+        const p = document.createElement('p');
+        p.style.cssText = 'font-size:0.85rem; color:#555; margin-top:4px;';
+        p.textContent = String(val);
+        container.appendChild(p);
+      }
+    }
+
+    function showError(message) {
+      error.textContent = message;
+      error.classList.add('active');
+      results.classList.remove('active');
+    }
+
+    function hideError() {
+      error.classList.remove('active');
+    }
+
+    function showLoading() {
+      loading.classList.add('active');
+      results.classList.remove('active');
+      hideError();
+      searchBtn.disabled = true;
+    }
+
+    function hideLoading() {
+      loading.classList.remove('active');
+      searchBtn.disabled = false;
+    }
+
+    function displayResults(dataArray) {
+      vehiclePlate.textContent = plateInput.value.toUpperCase();
+
+      // Usar datos del primer elemento para el header
+      const firstItem = dataArray[0] || {};
+      const marca = firstItem.MARCA || '';
+      const modelo = firstItem.MODELO || '';
+      vehicleName.textContent = `${marca} ${modelo}`.trim() || 'Vehículo';
+
+      variantsCount.textContent = `Se encontraron ${dataArray.length} variante(s) del vehículo`;
+      variantsContainer.innerHTML = '';
+
+      const excludeFields = ['_tecdoc'];
+
+      dataArray.forEach((data, index) => {
+        const variantCard = document.createElement('div');
+        variantCard.className = 'variant-card';
+
+        const variantHeader = document.createElement('div');
+        variantHeader.className = 'variant-header';
+        variantHeader.innerHTML = `
+          <span class="variant-title">${data.MODELO || 'Variante'} - ${data.TPMOTOR || ''}</span>
+          <span class="variant-badge">Variante ${index + 1}</span>
+        `;
+        variantCard.appendChild(variantHeader);
+
+        const dataGrid = document.createElement('div');
+        dataGrid.className = 'data-grid';
+
+        for (const [key, value] of Object.entries(data)) {
+          if (excludeFields.includes(key)) continue;
+
+          const formattedValue = formatValue(key, value);
+          if (formattedValue === null) continue;
+
+          const label = fieldLabels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+
+          const card = document.createElement('div');
+          card.className = 'data-card';
+          card.innerHTML = `
+            <div class="data-label">${label}</div>
+            <div class="data-value">${formattedValue}</div>
+          `;
+          dataGrid.appendChild(card);
+        }
+
+        variantCard.appendChild(dataGrid);
+
+        // Sección TecDoc enriquecida
+        const tecdocData = data['_tecdoc'];
+        const tecdocSection = document.createElement('div');
+        tecdocSection.className = 'tecdoc-section';
+        tecdocSection.innerHTML = `<div class="tecdoc-title">TecDoc <span class="tecdoc-badge">Enriquecido</span></div>`;
+
+        const sectionTitles = {
+          por_codigo_motor: 'Por Código de Motor',
+          por_ktype: 'Por KType (vehículo específico)',
+          por_modelo_tecdoc: 'Por Modelo TecDoc'
+        };
+
+        let hasTecDocData = false;
+        if (tecdocData && typeof tecdocData === 'object' && !Array.isArray(tecdocData)) {
+          for (const [sectionKey, sectionValue] of Object.entries(tecdocData)) {
+            if (!sectionValue) continue;
+            // Ignorar arrays vacíos u objetos vacíos
+            if (Array.isArray(sectionValue) && sectionValue.length === 0) continue;
+            if (typeof sectionValue === 'object' && !Array.isArray(sectionValue) && Object.keys(sectionValue).length === 0) continue;
+
+            hasTecDocData = true;
+            const article = document.createElement('div');
+            article.className = 'tecdoc-article';
+            article.innerHTML = `<div class="tecdoc-article-title">${sectionTitles[sectionKey] || sectionKey}</div>`;
+            renderTecDocValue(sectionValue, article);
+            tecdocSection.appendChild(article);
+          }
+        }
+        if (!hasTecDocData) {
+          tecdocSection.innerHTML += `<p class="tecdoc-no-data">Sin datos TecDoc adicionales para esta variante.</p>`;
+        }
+
+        variantCard.appendChild(tecdocSection);
+        variantsContainer.appendChild(variantCard);
+      });
+
+      results.classList.add('active');
+    }
+
+    async function searchPlate() {
+      const plate = plateInput.value.trim();
+
+      if (!plate) {
+        showError('Por favor, introduce una matrícula');
+        return;
+      }
+
+      showLoading();
+
+      try {
+        const response = await fetch(`/api/matricula/${encodeURIComponent(plate)}`);
+        const result = await response.json();
+
+        hideLoading();
+
+        if (!result.success) {
+          showError(result.error || 'Error al consultar la matrícula');
+          return;
+        }
+
+        displayResults(result.data);
+      } catch (err) {
+        hideLoading();
+        showError('Error de conexión. Por favor, inténtalo de nuevo.');
+        console.error('Error:', err);
+      }
+    }
+
+    searchBtn.addEventListener('click', searchPlate);
+
+    plateInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        searchPlate();
+      }
+    });
+
+    plateInput.addEventListener('input', () => {
+      hideError();
+    });
+  </script>
+</body>
+</html>
